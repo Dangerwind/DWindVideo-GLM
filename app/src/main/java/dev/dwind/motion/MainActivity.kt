@@ -49,6 +49,10 @@ class MainActivity : ComponentActivity() {
         allFiles.launch(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
     }
 
+    private fun openAppSettings() {
+        allFiles.launch(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -91,7 +95,8 @@ class MainActivity : ComponentActivity() {
                     onDismiss = { browsing = false },
                     onFolderChanged = { model.write { model.library.setLastFolder(it) } },
                     openSystemPicker = { browsing = false; systemPicker() },
-                    requestAccess = { requestAllFiles() }
+                    openAppSettings = { openAppSettings() },
+                    requestAllFiles = { requestAllFiles() }
                 )
                 BackHandler(enabled = viewing) { model.close() }
                 if (active == null) LibraryScreen(model, { browsing = true }, ::requestAllFiles)

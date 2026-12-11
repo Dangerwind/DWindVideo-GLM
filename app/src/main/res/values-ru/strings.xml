@@ -72,9 +72,10 @@
 
     <string name="browse_files">Обзор папок</string>
     <string name="storage_needed">Для просмотра папок разрешите доступ к видео в следующем окне.</string>
-    <string name="storage_fallback">Доступ к видео был отклонён. Разрешите его снова или выдайте «Доступ ко всем файлам», чтобы видеть любые папки.</string>
-    <string name="grant_access">Выдать доступ</string>
-    <string name="try_permission">Запросить снова</string>
+    <string name="grant_access">Разрешить</string>
+    <string name="storage_blocked">Доступ к видео был отключён. Включите его в настройках приложения или выдайте «Доступ ко всем файлам».</string>
+    <string name="open_settings">Открыть настройки</string>
+    <string name="all_files">Все файлы</string>
     <string name="parent_folder">Родительская папка</string>
     <string name="folder_empty">Здесь нет видео или папок</string>
     <string name="folder">Папка</string>

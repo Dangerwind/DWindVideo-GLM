@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -47,7 +48,8 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
     onDismiss: () -> Unit,
     onFolderChanged: (String) -> Unit,
     openSystemPicker: () -> Unit,
-    requestAccess: () -> Unit
+    openAppSettings: () -> Unit,
+    requestAllFiles: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var folder by remember {
@@ -55,8 +57,10 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
             ?: Environment.getExternalStorageDirectory().absolutePath))
     }
     var permission by remember { mutableStateOf(storageGranted(context)) }
-    var deniedBefore by remember { mutableStateOf(false) }
-    // Returning from the settings screen or the runtime permission dialog fires ON_RESUME.
+    // True when Android stopped showing the permission dialog ("don't ask again" after
+    // double deny): the request then returns instantly denied and only app settings help.
+    var blocked by remember { mutableStateOf(false) }
+    // Returning from settings or the permission dialog fires ON_RESUME.
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -67,7 +71,12 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
     }
     val runtimePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permission = storageGranted(context)
-        deniedBefore = !granted && !permission
+        if (!granted && !permission) {
+            val activity = context.findActivity()
+            val canStillAsk = activity != null &&
+                ActivityCompat.shouldShowRequestPermissionRationale(activity, mediaPermission())
+            blocked = !canStillAsk
+        }
     }
     // Entries re-read when the folder changes or access state flips; null means the folder
     // exists but could not be listed (access denied), an empty list is a genuinely empty folder.
@@ -84,18 +93,19 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
             Column {
                 if (!permission) {
                     Text(
-                        stringResource(if (deniedBefore) R.string.storage_fallback else R.string.storage_needed),
+                        stringResource(if (blocked) R.string.storage_blocked else R.string.storage_needed),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
-                        Button(onClick = {
-                            if (deniedBefore) requestAccess()
-                            else runtimePermission.launch(mediaPermission())
-                        }) { Text(stringResource(R.string.grant_access)) }
-                        if (deniedBefore) TextButton(onClick = { runtimePermission.launch(mediaPermission()) }) {
-                            Text(stringResource(R.string.try_permission))
+                        if (blocked) {
+                            Button(onClick = openAppSettings) { Text(stringResource(R.string.open_settings)) }
+                            TextButton(onClick = requestAllFiles) { Text(stringResource(R.string.all_files)) }
+                        } else {
+                            Button(onClick = { runtimePermission.launch(mediaPermission()) }) {
+                                Text(stringResource(R.string.grant_access))
+                            }
                         }
                     }
                 }
@@ -223,3 +233,10 @@ private fun File.displayPath(): String {
 
 /** Whether a file looks like a video the engine can open. */
 internal fun File.isVideo(): Boolean = extension.lowercase() in VIDEO_EXTENSIONS
+
+/** Unwraps ContextWrapper chains (including Compose's ContextThemeWrapper) to the host Activity. */
+private tailrec fun Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
