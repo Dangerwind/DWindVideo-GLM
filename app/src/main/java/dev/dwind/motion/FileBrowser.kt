@@ -34,9 +34,11 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
  * the last visited folder is remembered, and picking a video hands its file path to the model.
  * The system SAF picker remains available as a fallback for content providers.
  *
- * Access handling: API 30+ needs "All files access" (settings screen); API 26–29 needs the
- * runtime READ_EXTERNAL_STORAGE grant. Both states are re-evaluated on every resume, so
- * returning from settings or the permission dialog refreshes the listing immediately.
+ * Access strategy: the ordinary runtime media permission is requested first (a simple system
+ * dialog; on API 30–32 it grants read access to shared storage, on 33+ videos specifically).
+ * If the user denies twice, the flow escalates to the all-files-access settings screen, which
+ * also covers filtered folders outside the media collections. Every resume re-evaluates the
+ * state, so coming back from settings or the dialog refreshes the listing immediately.
  */
 @UnstableApi
 @Composable internal fun FileBrowser(
@@ -53,6 +55,7 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
             ?: Environment.getExternalStorageDirectory().absolutePath))
     }
     var permission by remember { mutableStateOf(storageGranted(context)) }
+    var deniedBefore by remember { mutableStateOf(false) }
     // Returning from the settings screen or the runtime permission dialog fires ON_RESUME.
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
@@ -62,12 +65,13 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
-    val runtimePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+    val runtimePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permission = storageGranted(context)
+        deniedBefore = !granted && !permission
     }
     // Entries re-read when the folder changes or access state flips; null means the folder
     // exists but could not be listed (access denied), an empty list is a genuinely empty folder.
-    var entries by remember(folder, permission) { mutableStateOf(if (permission) readFolder(folder) else emptyList<File>()) }
+    var entries by remember(folder, permission) { mutableStateOf(if (permission) readFolder(folder) else null) }
     // Keep the remembered folder in sync even when the dialog is dismissed mid-navigation.
     DisposableEffect(folder) {
         onFolderChanged(folder.absolutePath)
@@ -80,18 +84,20 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
             Column {
                 if (!permission) {
                     Text(
-                        stringResource(R.string.storage_needed),
+                        stringResource(if (deniedBefore) R.string.storage_fallback else R.string.storage_needed),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
-                    Button(
-                        onClick = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) requestAccess()
-                            else runtimePermission.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
-                        },
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    ) { Text(stringResource(R.string.grant_access)) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                        Button(onClick = {
+                            if (deniedBefore) requestAccess()
+                            else runtimePermission.launch(mediaPermission())
+                        }) { Text(stringResource(R.string.grant_access)) }
+                        if (deniedBefore) TextButton(onClick = { runtimePermission.launch(mediaPermission()) }) {
+                            Text(stringResource(R.string.try_permission))
+                        }
+                    }
                 }
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -184,12 +190,18 @@ private fun readFolder(folder: File): List<File>? = folder.listFiles()?.let { fi
         .sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase() })
 }
 
-/** API 30+ relies on the all-files-access switch; older versions on the runtime permission. */
-private fun storageGranted(context: Context): Boolean = when {
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> Environment.isExternalStorageManager()
-    else -> ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) ==
-        PackageManager.PERMISSION_GRANTED
-}
+/** The media permission applicable to this Android version. */
+private fun mediaPermission(): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+    Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
+
+/**
+ * True when the browser can list files: either the runtime media permission is granted
+ * (covers shared storage on API 30–32 and video collections on 33+) or full file access
+ * is on (covers arbitrary folders such as app-private directories).
+ */
+private fun storageGranted(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, mediaPermission()) == PackageManager.PERMISSION_GRANTED ||
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
 
 private fun sizeLabel(bytes: Long): String = when {
     bytes >= 1 shl 30 -> String.format(java.util.Locale.ROOT, "%.1f GB", bytes / 1e9)

@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- The in-app folder browser needs direct storage access; the system picker stays as a fallback. -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
+    <!-- The in-app folder browser reads shared storage; the runtime media permission is the
+         primary path, all-files-access is the fallback. The system picker stays as a last resort. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
     <application android:label="@string/app_name" android:icon="@drawable/app_icon" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/backup_rules" android:supportsRtl="true" android:localeConfig="@xml/supported_locales" android:requestLegacyExternalStorage="true" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".EmptyHostActivity" android:exported="false"/>

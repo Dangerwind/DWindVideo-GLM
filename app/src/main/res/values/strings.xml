@@ -71,8 +71,10 @@
     <string name="save_error">Saving settings failed.</string>
 
     <string name="browse_files">Browse folders</string>
-    <string name="storage_needed">Folder access is needed to browse files. Grant “All files access” in the next screen.</string>
+    <string name="storage_needed">To browse folders, allow video access in the next dialog.</string>
+    <string name="storage_fallback">Video access was denied. Either allow it again, or grant “All files access” to browse every folder.</string>
     <string name="grant_access">Grant access</string>
+    <string name="try_permission">Ask again</string>
     <string name="parent_folder">Parent folder</string>
     <string name="folder_empty">No videos or folders here</string>
     <string name="folder">Folder</string>
