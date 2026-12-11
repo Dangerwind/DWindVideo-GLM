@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DWind Motion</string>
+    <string name="app_name">DWind Video</string>
     <string name="library">Library</string>
     <string name="library_empty">Pick a local video to start studying it frame by frame.</string>
     <string name="choose">Choose video</string>

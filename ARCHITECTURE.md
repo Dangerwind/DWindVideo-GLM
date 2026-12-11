@@ -1,4 +1,4 @@
-# Архитектура DWind Motion
+# Архитектура DWind Video
 
 ## Обзор
 

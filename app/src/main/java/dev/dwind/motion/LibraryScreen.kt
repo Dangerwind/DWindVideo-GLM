@@ -66,7 +66,7 @@ internal fun clockTime(ms: Long, precise: Boolean = false): String {
         Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(horizontal = 24.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Glyph(R.drawable.app_icon, null, Modifier.size(34.dp), Color.Unspecified)
+                    Icon(painterResource(R.mipmap.ic_launcher), null, Modifier.size(34.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.app_name), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Box {

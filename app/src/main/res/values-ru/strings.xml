@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DWind Motion</string>
+    <string name="app_name">DWind Video</string>
     <string name="library">Библиотека</string>
     <string name="library_empty">Выберите локальное видео, чтобы изучать его покадрово.</string>
     <string name="choose">Выбрать видео</string>
