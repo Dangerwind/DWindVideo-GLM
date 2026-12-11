@@ -55,7 +55,7 @@ internal fun clockTime(ms: Long, precise: Boolean = false): String {
 }
 
 @UnstableApi
-@Composable internal fun LibraryScreen(model: MotionModel, choose: () -> Unit) {
+@Composable internal fun LibraryScreen(model: MotionModel, browse: () -> Unit, requestAccess: () -> Unit) {
     val history by model.history.collectAsState()
     val loading by model.loading.collectAsState()
     var menu by remember { mutableStateOf(false) }
@@ -86,10 +86,15 @@ internal fun clockTime(ms: Long, precise: Boolean = false): String {
                                 stringResource(R.string.library_empty), Modifier.padding(top = 8.dp),
                                 style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant
                             )
-                            Button(onClick = choose, enabled = !loading, modifier = Modifier.padding(top = 18.dp)) {
-                                Glyph(R.drawable.ic_folder, null)
-                                Spacer(Modifier.width(10.dp))
-                                Text(stringResource(if (loading) R.string.opening else R.string.choose))
+                            Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Button(onClick = browse, enabled = !loading) {
+                                    Glyph(R.drawable.ic_folder, null)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(stringResource(if (loading) R.string.opening else R.string.browse_files))
+                                }
+                                TextButton(onClick = { browse() }, enabled = !loading) {
+                                    Text(stringResource(R.string.system_picker))
+                                }
                             }
                         }
                     }

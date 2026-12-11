@@ -107,8 +107,12 @@ class Engine(
             }
 
             override fun onVideoSizeChanged(size: VideoSize) {
-                if (size.height > 0 && size.width > 0)
+                if (size.height > 0 && size.width > 0) {
                     aspect = size.width * size.pixelWidthHeightRatio / size.height
+                    // Publish at once so the first (possibly paused) frame is drawn with
+                    // the correct proportions instead of the pre-measure placeholder.
+                    publish()
+                }
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -200,15 +204,15 @@ class Engine(
         seek(p)
     }
 
-    /** Pauses and enters Media3 scrubbing mode for low-latency interactive seeking. */
-    fun beginScrub(fractionalTolerance: Double? = null) {
+    /** Pauses and enters Media3 scrubbing mode for low-latency interactive seeking.
+     *  The default scrubbing tolerance lets the decoder land on nearby frames, which
+     *  keeps preview smooth; the exact frame is set once by [endScrub]. */
+    fun beginScrub() {
         if (scrubbing) return
         wanted = player.currentPosition
         resume = player.playWhenReady
         scrubbing = true
         pause()
-        player.scrubbingModeParameters = player.scrubbingModeParameters.buildUpon()
-            .setFractionalSeekTolerance(fractionalTolerance, fractionalTolerance).build()
         player.setScrubbingModeEnabled(true)
     }
 

@@ -73,7 +73,7 @@ internal fun Mark.tint() = if (this == Mark.A || this == Mark.D) Mint else Amber
                     marker = nearest?.first?.takeIf { down.position.y < markerY && nearest.second < markerSnap }
                     pending = marker?.let { currentPoints[it] } ?: position(down.position.x)
                     if (marker == null) {
-                        engine.beginScrub((with(density) { 2.dp.toPx() } / width).toDouble().coerceIn(0.0, 1.0))
+                        engine.beginScrub()
                         engine.preview(pending)
                     }
                     down.consume()

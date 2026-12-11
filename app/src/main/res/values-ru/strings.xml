@@ -69,4 +69,12 @@
     <string name="decode_error">Ошибка декодирования во время воспроизведения.</string>
     <string name="play_error">Не удалось воспроизвести видео. Попробуйте другой файл.</string>
     <string name="save_error">Не удалось сохранить настройки.</string>
+
+    <string name="browse_files">Обзор папок</string>
+    <string name="storage_needed">Для обзора папок нужен доступ к файлам. Выдайте «Доступ ко всем файлам» на следующем экране.</string>
+    <string name="grant_access">Выдать доступ</string>
+    <string name="parent_folder">Родительская папка</string>
+    <string name="folder_empty">Здесь нет видео или папок</string>
+    <string name="folder">Папка</string>
+    <string name="system_picker">Системный выбор</string>
 </resources>

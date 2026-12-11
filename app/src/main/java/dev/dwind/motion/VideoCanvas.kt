@@ -58,6 +58,8 @@ class VideoCanvas(context: Context) : FrameLayout(context) {
 
     fun display(value: Viewport, ratio: Float) {
         if (value == view && ratio == aspect) return
+        // A new aspect invalidates the cached geometry even if the viewport is unchanged;
+        // the transform then re-fits the first frame before playback starts.
         view = value
         aspect = ratio.takeIf { it.isFinite() && it > 0f } ?: 1f
         transform()
@@ -65,7 +67,9 @@ class VideoCanvas(context: Context) : FrameLayout(context) {
 
     private fun geometry() = Geometry(width.toFloat(), height.toFloat(), aspect)
 
-    /** Maps the normalised viewport to the TextureView matrix; content box centered in view. */
+    /** Maps the normalised viewport to the TextureView matrix; content box centered in view.
+     *  Invalidate forces the paused surface to redraw, so zoom changes and the first
+     *  frame are visible immediately without playback. */
     private fun transform() {
         if (width <= 0 || height <= 0) return
         val g = geometry()
@@ -75,6 +79,7 @@ class VideoCanvas(context: Context) : FrameLayout(context) {
         matrix.setScale(w / width, h / height)
         matrix.postTranslate(width / 2f - w * v.x, height / 2f - h * v.y)
         texture.setTransform(matrix)
+        texture.invalidate()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = transform()

@@ -12,6 +12,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
@@ -30,8 +31,11 @@ class MainActivity : ComponentActivity() {
     private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) result.data?.data?.let(model::open)
     }
+    private val allFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        // Returning from the all-files-access screen re-evaluates access inside the browser.
+    }
 
-    private fun choose() {
+    private fun systemPicker() {
         // SAF document picker: no broad storage permission, persistable grant for reopening.
         picker.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -39,6 +43,10 @@ class MainActivity : ComponentActivity() {
             putExtra(Intent.EXTRA_LOCAL_ONLY, true)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         })
+    }
+
+    private fun requestAllFiles() {
+        allFiles.launch(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,8 +82,19 @@ class MainActivity : ComponentActivity() {
                         external = null
                     }
                 }
+                var browsing by rememberSaveable { mutableStateOf(false) }
+                val lastFolder by model.library.lastFolder.collectAsState(initial = "")
+                BackHandler(enabled = browsing) { browsing = false }
+                if (browsing) FileBrowser(
+                    startFolder = lastFolder,
+                    onPick = { browsing = false; model.open(android.net.Uri.fromFile(it)) },
+                    onDismiss = { browsing = false },
+                    onFolderChanged = { model.write { model.library.setLastFolder(it) } },
+                    openSystemPicker = { browsing = false; systemPicker() },
+                    requestAccess = { requestAllFiles() }
+                )
                 BackHandler(enabled = viewing) { model.close() }
-                if (active == null) LibraryScreen(model, ::choose)
+                if (active == null) LibraryScreen(model, { browsing = true }, ::requestAllFiles)
                 else key(active.engine) { PlayerScreen(active, model) }
                 message?.let { id ->
                     AlertDialog(
@@ -84,7 +103,7 @@ class MainActivity : ComponentActivity() {
                         text = { Text(stringResource(id)) },
                         confirmButton = { TextButton(onClick = { model.message.value = null }) { Text(stringResource(R.string.done)) } },
                         dismissButton = if (id in ERROR_CHOICES) ({
-                            TextButton(onClick = { model.message.value = null; choose() }) { Text(stringResource(R.string.choose)) }
+                            TextButton(onClick = { model.message.value = null; browsing = true }) { Text(stringResource(R.string.choose)) }
                         }) else null
                     )
                 }

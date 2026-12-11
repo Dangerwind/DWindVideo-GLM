@@ -19,6 +19,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private val recoveryNotice = booleanPreferencesKey("recovered")
+private val lastFolderKey = stringPreferencesKey("last_folder")
+
+// App-level preferences (browser state) live separately from per-video session records
+// so the history decoder never sees foreign keys.
+private val Context.appPrefs by preferencesDataStore("motion_app")
 
 // One Preferences DataStore holds one JSON record per video URI. Corruption is handled
 // by starting from an empty store plus a user-visible adjustment notice.
@@ -97,6 +102,15 @@ internal object EntryCodec {
 /** Persistent per-video settings and recent list. Never touches the video files themselves. */
 class Library(private val context: Context) {
     private fun key(uri: String) = stringPreferencesKey(uri)
+
+    /** Folder the in-app browser last visited; reopened on the next browse. */
+    val lastFolder = context.appPrefs.data
+        .map { it[lastFolderKey] ?: "" }
+        .flowOn(Dispatchers.IO)
+
+    suspend fun setLastFolder(path: String) {
+        context.appPrefs.edit { it[lastFolderKey] = path }
+    }
 
     val history = context.sessions.data.map { prefs ->
         prefs.asMap().mapNotNull { (key, raw) -> (raw as? String)?.let { EntryCodec.decode(key.name, it) } }

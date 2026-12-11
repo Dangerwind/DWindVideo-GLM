@@ -69,4 +69,12 @@
     <string name="decode_error">Decoding failed while playing the video.</string>
     <string name="play_error">Playback failed. Try another file.</string>
     <string name="save_error">Saving settings failed.</string>
+
+    <string name="browse_files">Browse folders</string>
+    <string name="storage_needed">Folder access is needed to browse files. Grant “All files access” in the next screen.</string>
+    <string name="grant_access">Grant access</string>
+    <string name="parent_folder">Parent folder</string>
+    <string name="folder_empty">No videos or folders here</string>
+    <string name="folder">Folder</string>
+    <string name="system_picker">System picker</string>
 </resources>
