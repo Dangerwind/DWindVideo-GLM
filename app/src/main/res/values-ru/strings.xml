@@ -1,0 +1,72 @@
+<resources>
+    <string name="app_name">DWind Motion</string>
+    <string name="library">Библиотека</string>
+    <string name="library_empty">Выберите локальное видео, чтобы изучать его покадрово.</string>
+    <string name="choose">Выбрать видео</string>
+    <string name="opening">Открываем…</string>
+    <string name="recent">Недавние</string>
+    <string name="more">Ещё</string>
+    <string name="forget">Сбросить настройки этого видео</string>
+    <string name="hide_entry">Убрать из недавних</string>
+    <string name="history_clear">Очистить список недавних</string>
+    <string name="reset_app">Сбросить все настройки приложения</string>
+    <string name="clear_confirm">Убрать все видео из списка недавних? Точки изучения сохранятся для каждого видео до его повторного открытия.</string>
+    <string name="reset_confirm">Сбросить все сохранённые настройки, позиции и список недавних? Исходные видеофайлы не затрагиваются.</string>
+    <string name="reset_video_confirm">Сбросить точки, скорость и масштаб, сохранённые для этого видео?</string>
+    <string name="confirm">Подтвердить</string>
+    <string name="cancel">Отмена</string>
+    <string name="done">Готово</string>
+    <string name="notice">Уведомление</string>
+
+    <string name="back">Закрыть просмотр</string>
+    <string name="settings">Настройки воспроизведения</string>
+    <string name="play">Воспроизвести</string>
+    <string name="pause">Пауза</string>
+    <string name="rewind">Назад на 5 секунд</string>
+    <string name="forward">Вперёд на 5 секунд</string>
+    <string name="loop">Повтор участка</string>
+    <string name="active">вкл</string>
+    <string name="inactive">выкл</string>
+    <string name="start">К началу участка</string>
+    <string name="mute">Выключить звук</string>
+    <string name="unmute">Включить звук</string>
+    <string name="zoom_reset">Сбросить масштаб</string>
+    <string name="zoom_factor">Масштаб %1$.2f×</string>
+    <string name="speed_factor">%1$.2f×</string>
+    <string name="actual">Применяется: %1$s</string>
+    <string name="timeline">Шкала</string>
+    <string name="range_summary">%1$s / %2$s</string>
+
+    <string name="point_unset">не задана</string>
+    <string name="point_title">Точка %1$s</string>
+    <string name="mark_a">A — начало повтора</string>
+    <string name="mark_b">B — начало замедления</string>
+    <string name="mark_c">C — конец замедления</string>
+    <string name="mark_d">D — конец повтора</string>
+    <string name="edit_points">Правка точек</string>
+    <string name="clear_points">Удалить все точки</string>
+    <string name="mark_hint">Кнопка ставит точку в текущей позиции, долгое нажатие открывает правку. Порядок: A ≤ B &lt; C ≤ D, при этом A &lt; D.</string>
+    <string name="time_hint">Позиция в миллисекундах</string>
+    <string name="type_time">Введите количество миллисекунд</string>
+    <string name="set_here">Текущая позиция</string>
+    <string name="remove">Удалить точку</string>
+    <string name="point_order">Точки должны сохранять порядок A ≤ B &lt; C ≤ D. Предыдущая конфигурация сохранена.</string>
+    <string name="point_short">Интервал слишком короткий для надёжного воспроизведения. Предыдущая конфигурация сохранена.</string>
+    <string name="need_a">Для повтора нужна точка A — поставьте её, чтобы повторять всё видео.</string>
+    <string name="need_d">Для повтора нужна точка D — поставьте её, чтобы повторять всё видео.</string>
+    <string name="adjusted">Часть сохранённых точек оказалась вне видео и была скорректирована.</string>
+
+    <string name="settings_speed">Скорость замедления</string>
+    <string name="ramp_in">Длина входа в замедление</string>
+    <string name="ramp_out">Длина выхода из замедления</string>
+    <string name="percent_value">%1$d%%</string>
+    <string name="mute_slow">Тихий звук только на замедлении</string>
+
+    <string name="file_missing">Видео больше недоступно. Выберите его заново.</string>
+    <string name="format_error">Этот формат контейнера не поддерживается устройством.</string>
+    <string name="codec_error">Видеокодек не поддерживается устройством.</string>
+    <string name="audio_error">Аудиокодек не поддерживается; видео будет воспроизведено без звука.</string>
+    <string name="decode_error">Ошибка декодирования во время воспроизведения.</string>
+    <string name="play_error">Не удалось воспроизвести видео. Попробуйте другой файл.</string>
+    <string name="save_error">Не удалось сохранить настройки.</string>
+</resources>

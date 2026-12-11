@@ -1,0 +1,72 @@
+<resources>
+    <string name="app_name">DWind Motion</string>
+    <string name="library">Library</string>
+    <string name="library_empty">Pick a local video to start studying it frame by frame.</string>
+    <string name="choose">Choose video</string>
+    <string name="opening">Opening…</string>
+    <string name="recent">Recent</string>
+    <string name="more">More options</string>
+    <string name="forget">Reset settings for this video</string>
+    <string name="hide_entry">Remove from recent</string>
+    <string name="history_clear">Clear recent list</string>
+    <string name="reset_app">Reset all app settings</string>
+    <string name="clear_confirm">Remove all videos from the recent list? Saved study points stay with each video until it is opened again.</string>
+    <string name="reset_confirm">Reset every saved video setting, position and recent list? Original video files are never touched.</string>
+    <string name="reset_video_confirm">Reset points, speed and zoom saved for this video?</string>
+    <string name="confirm">Confirm</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="notice">Notice</string>
+
+    <string name="back">Close viewer</string>
+    <string name="settings">Playback settings</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="rewind">Back 5 seconds</string>
+    <string name="forward">Forward 5 seconds</string>
+    <string name="loop">Loop section</string>
+    <string name="active">on</string>
+    <string name="inactive">off</string>
+    <string name="start">Jump to section start</string>
+    <string name="mute">Mute</string>
+    <string name="unmute">Unmute</string>
+    <string name="zoom_reset">Reset zoom</string>
+    <string name="zoom_factor">Zoom %1$.2f×</string>
+    <string name="speed_factor">%1$.2f×</string>
+    <string name="actual">Applied: %1$s</string>
+    <string name="timeline">Timeline</string>
+    <string name="range_summary">%1$s / %2$s</string>
+
+    <string name="point_unset">not set</string>
+    <string name="point_title">Point %1$s</string>
+    <string name="mark_a">A — loop starts here</string>
+    <string name="mark_b">B — slow motion begins</string>
+    <string name="mark_c">C — slow motion ends</string>
+    <string name="mark_d">D — loop ends here</string>
+    <string name="edit_points">Edit points</string>
+    <string name="clear_points">Clear all points</string>
+    <string name="mark_hint">Tap a point button to mark the current position; long-press to edit an existing point. Order rule: A ≤ B &lt; C ≤ D and A &lt; D.</string>
+    <string name="time_hint">Position in milliseconds</string>
+    <string name="type_time">Enter a number of milliseconds</string>
+    <string name="set_here">Use current position</string>
+    <string name="remove">Remove point</string>
+    <string name="point_order">Points must keep the order A ≤ B &lt; C ≤ D. The previous configuration is kept.</string>
+    <string name="point_short">The interval is too short for reliable playback. The previous configuration is kept.</string>
+    <string name="need_a">Loop needs point A — mark it to repeat the whole video.</string>
+    <string name="need_d">Loop needs point D — mark it to repeat the whole video.</string>
+    <string name="adjusted">Some saved points were outside the video and were adjusted.</string>
+
+    <string name="settings_speed">Slow motion speed</string>
+    <string name="ramp_in">Ramp-in length</string>
+    <string name="ramp_out">Ramp-out length</string>
+    <string name="percent_value">%1$d%%</string>
+    <string name="mute_slow">Mute only during slow motion</string>
+
+    <string name="file_missing">The video is no longer available. Choose it again.</string>
+    <string name="format_error">This container format is not supported on this device.</string>
+    <string name="codec_error">The video codec is not supported on this device.</string>
+    <string name="audio_error">The audio codec is not supported; video plays without sound.</string>
+    <string name="decode_error">Decoding failed while playing the video.</string>
+    <string name="play_error">Playback failed. Try another file.</string>
+    <string name="save_error">Saving settings failed.</string>
+</resources>
