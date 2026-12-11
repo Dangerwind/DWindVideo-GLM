@@ -1,6 +1,12 @@
 package dev.dwind.motion
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Environment
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,11 +16,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.util.UnstableApi
 import java.io.File
 
@@ -24,6 +33,10 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
  * In-app folder browser over direct storage: the user walks the whole filesystem tree,
  * the last visited folder is remembered, and picking a video hands its file path to the model.
  * The system SAF picker remains available as a fallback for content providers.
+ *
+ * Access handling: API 30+ needs "All files access" (settings screen); API 26–29 needs the
+ * runtime READ_EXTERNAL_STORAGE grant. Both states are re-evaluated on every resume, so
+ * returning from settings or the permission dialog refreshes the listing immediately.
  */
 @UnstableApi
 @Composable internal fun FileBrowser(
@@ -34,9 +47,27 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
     openSystemPicker: () -> Unit,
     requestAccess: () -> Unit
 ) {
-    var folder by remember { mutableStateOf(File(startFolder.takeIf { it.isNotEmpty() && File(it).isDirectory } ?: Environment.getExternalStorageDirectory().absolutePath)) }
-    var entries by remember(folder) { mutableStateOf(readFolder(folder)) }
-    var permission by remember { mutableStateOf(storageGranted()) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var folder by remember {
+        mutableStateOf(File(startFolder.takeIf { it.isNotEmpty() && File(it).isDirectory }
+            ?: Environment.getExternalStorageDirectory().absolutePath))
+    }
+    var permission by remember { mutableStateOf(storageGranted(context)) }
+    // Returning from the settings screen or the runtime permission dialog fires ON_RESUME.
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) permission = storageGranted(context)
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    val runtimePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        permission = storageGranted(context)
+    }
+    // Entries re-read when the folder changes or access state flips; null means the folder
+    // exists but could not be listed (access denied), an empty list is a genuinely empty folder.
+    var entries by remember(folder, permission) { mutableStateOf(if (permission) readFolder(folder) else emptyList<File>()) }
     // Keep the remembered folder in sync even when the dialog is dismissed mid-navigation.
     DisposableEffect(folder) {
         onFolderChanged(folder.absolutePath)
@@ -55,7 +86,10 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Button(
-                        onClick = requestAccess,
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) requestAccess()
+                            else runtimePermission.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
+                        },
                         modifier = Modifier.padding(bottom = 12.dp)
                     ) { Text(stringResource(R.string.grant_access)) }
                 }
@@ -66,25 +100,39 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
                 ) {
                     LazyColumn(Modifier.fillMaxWidth()) {
                         if (folder.parent != null) item {
-                            RowItem("…", stringResource(R.string.parent_folder), false) {
+                            RowItem("…", stringResource(R.string.parent_folder), false, clickable = true) {
                                 folder = folder.parentFile ?: folder
                             }
                         }
-                        if (entries.isEmpty()) item {
-                            Text(
-                                stringResource(R.string.folder_empty),
-                                Modifier.padding(16.dp),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        items(entries, key = { it.absolutePath }) { file ->
-                            RowItem(
-                                file.name,
-                                if (file.isDirectory) stringResource(R.string.folder) else sizeLabel(file.length()),
-                                file.isDirectory
-                            ) {
-                                if (file.isDirectory) folder = file else onPick(file)
+                        when {
+                            permission && entries == null -> item {
+                                Text(
+                                    stringResource(R.string.storage_needed),
+                                    Modifier.padding(16.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                            permission && entries?.isEmpty() == true -> item {
+                                Text(
+                                    stringResource(R.string.folder_empty),
+                                    Modifier.padding(16.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            entries != null -> items(entries!!, key = { it.absolutePath }) { file ->
+                                RowItem(
+                                    file.name,
+                                    if (file.isDirectory) stringResource(R.string.folder) else sizeLabel(file.length()),
+                                    file.isDirectory,
+                                    clickable = file.isDirectory || file.isVideo()
+                                ) {
+                                    when {
+                                        file.isDirectory -> folder = file
+                                        file.isVideo() -> onPick(file)
+                                    }
+                                }
                             }
                         }
                     }
@@ -96,30 +144,52 @@ private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "mov", "m4v", "3gp", 
     )
 }
 
-@Composable private fun RowItem(name: String, detail: String, isFolder: Boolean, action: () -> Unit) {
+@Composable private fun RowItem(name: String, detail: String, isFolder: Boolean, clickable: Boolean, action: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = action).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth()
+            .then(if (clickable) Modifier.clickable(onClick = action) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Glyph(
-            if (isFolder) R.drawable.ic_folder else R.drawable.ic_film, null,
-            Modifier.size(28.dp), MaterialTheme.colorScheme.primary
+            when {
+                isFolder -> R.drawable.ic_folder
+                clickable -> R.drawable.ic_film
+                else -> R.drawable.ic_options
+            }, null,
+            Modifier.size(28.dp),
+            if (clickable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (isFolder) FontWeight.SemiBold else FontWeight.Normal)
+            Text(
+                name,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                fontWeight = if (isFolder) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (clickable) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
-/** Directories first (alphabetically), then videos; hidden and unreadable entries are skipped. */
-private fun readFolder(folder: File): List<File> = folder.listFiles()
-    ?.filter { !it.name.startsWith(".") && (it.isDirectory || it.isVideo()) }
-    ?.sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase() })
-    .orEmpty()
+/**
+ * All non-hidden entries, directories first. Videos are recognised by extension; other
+ * files stay visible (dimmed, not clickable) so nothing in the folder is hidden from the
+ * user — a video the engine cannot guess by name is still findable.
+ * Returns null when the folder cannot be listed, i.e. storage access is missing.
+ */
+private fun readFolder(folder: File): List<File>? = folder.listFiles()?.let { files ->
+    files.filter { !it.name.startsWith(".") }
+        .sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase() })
+}
 
-private fun storageGranted(): Boolean = Environment.getExternalStorageDirectory().canRead()
+/** API 30+ relies on the all-files-access switch; older versions on the runtime permission. */
+private fun storageGranted(context: Context): Boolean = when {
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> Environment.isExternalStorageManager()
+    else -> ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) ==
+        PackageManager.PERMISSION_GRANTED
+}
 
 private fun sizeLabel(bytes: Long): String = when {
     bytes >= 1 shl 30 -> String.format(java.util.Locale.ROOT, "%.1f GB", bytes / 1e9)
